@@ -1,179 +1,193 @@
 # Network Monitoring and Security Dashboard
 
-> A practical Flask dashboard for device availability, network latency, TCP service monitoring, alerting, and historical health analysis.
+> A focused Flask operations console for monitoring authorized devices, TCP services, latency, alerts, and historical network health.
 
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Flask](https://img.shields.io/badge/Flask-3.x-000000?logo=flask&logoColor=white)](https://flask.palletsprojects.com/)
-[![Tests](https://img.shields.io/badge/tests-5%20passing-15803D)](test_app.py)
-[![License](https://img.shields.io/badge/license-academic%20project-64748B)](#project-scope)
+[![Tests](https://img.shields.io/badge/tests-pytest-0F766E?logo=pytest&logoColor=white)](test_app.py)
 
-## Overview
+## Project Overview
 
-Network Monitoring and Security Dashboard is a BSCS portfolio project that turns basic network checks into a small operations console. An administrator can register authorized devices, measure reachability and response time, monitor TCP ports, investigate alerts, and review historical results from one web interface.
+Network Monitoring and Security Dashboard is a lightweight, local-first monitoring application built with Python and Flask. It turns recurring reachability and TCP checks into an operational view that an administrator can use to understand what is online, what is degraded, and what changed recently.
 
-The project demonstrates practical skills across Python, Flask, SQLAlchemy, SQLite, HTML/CSS, JavaScript, networking fundamentals, monitoring, logging, and data visualization.
+The project is intentionally practical and compact. It demonstrates a complete monitoring workflow without requiring a cloud platform or external monitoring service:
 
-> **Important:** Use this project only on systems and networks you are authorized to monitor.
+**Configure -> Monitor -> Record -> Evaluate -> Alert -> Analyze**
 
-## What It Does
+> **Authorized use only:** Monitor systems, devices, and networks that you own or have explicit permission to monitor.
 
-| Area | Capability |
+## Core Capabilities
+
+| Capability | What it provides |
 | --- | --- |
-| Access | Administrator login and session-based access |
-| Devices | Add, edit, delete, inspect, and pause monitored devices |
-| Availability | Windows/Linux ping checks with online/offline status |
-| Performance | Response-time recording, averages, uptime estimate, and Chart.js trend |
-| TCP services | Monitor ports such as SSH, HTTP, HTTPS, MySQL, and custom services |
-| Alerts | Device offline, recovery, high latency, and port state-change alerts |
-| History | Filterable monitoring logs and CSV export |
-| Automation | Background checks for enabled devices every 30 seconds |
-| Presentation | Responsive dashboard and safe demo-data seeder |
+| Device inventory | Add, edit, inspect, delete, search, enable, or pause devices |
+| Availability checks | Reachability and online/offline state using the operating system ping command |
+| Latency tracking | Response-time history, average latency, threshold comparison, and trend visualization |
+| TCP service checks | Monitor SSH, HTTP, HTTPS, MySQL, or any custom TCP port |
+| Alerting | Offline, recovery, high-latency, and TCP service state-change alerts |
+| Historical analysis | Device-level history, filterable logs, uptime approximation, and CSV export |
+| Automation | Background monitoring cycle every 30 seconds for enabled devices |
+| Demonstration mode | Safe local seed data for UI review, screenshots, and development |
 
 ## Dashboard Preview
 
-Add a screenshot or short GIF to the repository here after capturing the dashboard with demo data:
+![Dashboard preview](docs/dashboard-preview-2.png)
 
-```text
-/docs/dashboard-preview.png
-```
+The dashboard brings together status totals, average latency, searchable inventory, recent alerts, monitored services, recent checks, and a latency chart. The repository preview was captured from the seeded local demo environment.
 
-A strong screenshot should show the status cards, latency chart, device table, alerts, and monitored ports in one view.
-
-## Architecture
+## How Monitoring Works
 
 ```mermaid
-flowchart LR
-    Admin[Administrator] --> UI[Flask Web UI]
-    UI --> Routes[Application Routes]
-    Routes --> Models[SQLAlchemy Models]
-    Routes --> Reports[Logs and CSV Reports]
-    Scheduler[30-second Scheduler] --> Engine[Monitoring Engine]
-    Engine --> Ping[ICMP Ping Check]
-    Engine --> Ports[TCP Port Check]
-    Ping --> Models
-    Ports --> Models
-    Models --> DB[(SQLite Database)]
-    Models --> Alerts[Alert Rules]
+flowchart TD
+    Scheduler[APScheduler: every 30 seconds] --> Engine[Monitoring engine]
+    Manual[Administrator: check now] --> Engine
+    Engine --> Ping[Ping reachability and latency]
+    Engine --> TCP[TCP port checks]
+    Ping --> Logs[Monitoring logs]
+    TCP --> Ports[Port status]
+    Logs --> Rules[Alert evaluation]
+    Ports --> Rules
+    Logs --> SQLite[(SQLite database)]
+    Ports --> SQLite
+    Rules --> Alerts[Alerts]
+    SQLite --> UI[Flask dashboard, details, logs, CSV]
     Alerts --> UI
 ```
 
+A device check records the latest status and latency, then compares the result with the previous result. State transitions such as `ONLINE -> OFFLINE` and `OFFLINE -> ONLINE` create meaningful alerts instead of treating every check as a new incident. High-latency alerts use the configured threshold and are throttled to avoid repeated warnings during the same condition.
+
 ## Technology Stack
 
-- **Backend:** Python, Flask, Flask-SQLAlchemy
-- **Database:** SQLite
-- **Monitoring:** OS ping command and Python TCP sockets
-- **Frontend:** HTML, CSS, Bootstrap, JavaScript, Chart.js
-- **Scheduling:** APScheduler
+- **Application:** Python 3.10+, Flask 3, Flask-SQLAlchemy
+- **Persistence:** SQLite with SQLAlchemy models and relationships
+- **Monitoring:** OS-level ping and Python TCP sockets
+- **Scheduling:** APScheduler background scheduler
+- **Interface:** Server-rendered HTML templates, CSS, JavaScript, Bootstrap, and Chart.js
 - **Testing:** pytest
 
-## Run Locally
+## Quick Start
 
-### 1. Create the environment
+### Prerequisites
+
+- Python 3.10 or newer
+- Git
+- Network access to devices you are authorized to monitor
+
+### Install and run
 
 PowerShell:
 
 ```powershell
+git clone <your-repository-url>
+cd network-monitoring-dashboard
 python -m venv venv
 .\venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-```
-
-### 2. Start the application
-
-```powershell
 python app.py
 ```
 
-Open [http://127.0.0.1:5000](http://127.0.0.1:5000).
-
-Development login:
+Open [http://127.0.0.1:5000](http://127.0.0.1:5000) and sign in with the local development credentials:
 
 ```text
 Username: admin
 Password: admin
 ```
 
-### 3. Load presentation data
+The application creates its SQLite database in Flask’s `instance/` directory on first startup.
 
-For a fresh local database, create realistic sample devices, ports, logs, and alerts before starting the app:
+### Populate demo data
+
+Use the seeder before starting the app when you want a populated dashboard without performing live network checks:
 
 ```powershell
 venv\Scripts\python.exe seed_demo.py
 python app.py
 ```
 
-The seeder is safe for demonstrations: it only runs when no devices exist and never performs network checks.
+The seeder creates sample devices, TCP services, monitoring history, and alerts only when no devices exist. It does not contact the network.
 
 ## Configuration
 
-Copy `.env.example` to `.env`, or set variables in the shell:
+Copy `.env.example` to `.env`, or configure the values in PowerShell before starting the application:
 
 ```powershell
-$env:SECRET_KEY = "change-this-for-your-local-copy"
+$env:SECRET_KEY = "replace-with-a-strong-local-value"
 $env:ADMIN_USERNAME = "admin"
-$env:ADMIN_PASSWORD = "admin"
+$env:ADMIN_PASSWORD = "change-this-password"
 $env:LATENCY_THRESHOLD = "200"
 python app.py
 ```
 
-| Variable | Purpose | Default |
+| Variable | Description | Default |
 | --- | --- | --- |
-| `SECRET_KEY` | Flask session signing key | Development value |
-| `ADMIN_USERNAME` | Dashboard username | `admin` |
-| `ADMIN_PASSWORD` | Dashboard password | `admin` |
+| `SECRET_KEY` | Flask session-signing key | Development value |
+| `ADMIN_USERNAME` | Administrator login name | `admin` |
+| `ADMIN_PASSWORD` | Administrator login password | `admin` |
 | `LATENCY_THRESHOLD` | High-latency alert threshold in milliseconds | `200` |
 
-Never commit `.env`, local SQLite files, or the `venv` directory.
+For shared environments, set a strong secret and non-default credentials. Never commit `.env`, credentials, local database files, or the virtual environment.
 
-## Verify the Project
+## Testing
 
-Run the automated tests:
+Run the test suite from the project root:
 
 ```powershell
 venv\Scripts\python.exe -m pytest -q
 ```
 
-The test suite covers login protection, invalid credentials, authenticated page rendering, CSV access, inventory search, and missing-device handling.
+The tests currently verify authentication redirects, invalid login handling, authenticated page rendering, inventory search, CSV access, and missing-device behavior. Monitoring-specific behavior is covered in `test_monitor.py`.
 
 ## Project Structure
 
 ```text
 network-monitoring-dashboard/
-├── app.py                 # Flask routes, auth, scheduler, dashboard logic
-├── seed_demo.py           # Optional local demo-data generator
-├── requirements.txt       # Runtime and test dependencies
+├── app.py                 # Flask routes, authentication, scheduler, dashboard views
+├── seed_demo.py           # Local demo-data generator; never performs network checks
+├── requirements.txt       # Application and test dependencies
 ├── test_app.py            # Route and authentication tests
-├── models/                # Device, port, log, alert, and database models
-├── monitoring/            # Ping, TCP port, and monitoring engine logic
-├── templates/             # Dashboard, forms, logs, and detail views
-├── static/                # CSS and latency chart JavaScript
-├── instance/              # Local SQLite database, ignored by Git
-└── .env.example           # Configuration reference
+├── test_monitor.py        # Monitoring behavior tests
+├── models/
+│   ├── database.py        # SQLAlchemy database instance
+│   ├── device.py          # Device inventory and health helpers
+│   ├── port.py            # Monitored TCP services
+│   ├── monitoring_log.py  # Reachability and latency history
+│   └── alert.py           # Operational alerts and resolution state
+├── monitoring/
+│   ├── engine.py          # Device checks and device state transitions
+│   ├── ping.py            # Ping execution and latency parsing
+│   └── port_monitor.py    # TCP service checks and port transitions
+├── templates/             # Dashboard, forms, detail, login, and log views
+├── static/                # Stylesheet and dashboard chart behavior
+├── docs/                  # Project documentation and preview image
+├── instance/              # Local SQLite database created at runtime
+└── .env.example           # Environment configuration reference
 ```
 
-## Interview Summary
+## Security and Production Boundary
 
-> I developed a web-based Network Monitoring and Security Dashboard using Python and Flask. It allows an administrator to register devices, monitor availability and latency, check TCP ports, store historical results in SQLite, and generate alerts for outages, high latency, and port state changes. I also built a dashboard with charts, logs, CSV reporting, and device-level uptime analysis.
+This repository is a portfolio and controlled-environment project, not a production-ready monitoring platform. Before deploying it beyond local development, address at least:
 
-This project provides discussion points for:
+- Password hashing and a real identity provider
+- CSRF protection and stricter input validation
+- HTTPS, secure session settings, and secret management
+- Role-based access control and audit logging
+- Database migrations and a production database
+- A production WSGI server and isolated monitoring worker
+- Rate limiting, notification delivery, and operational observability
 
-- ICMP and TCP differences
-- Network latency and availability
-- Client-server architecture
-- Flask routing and sessions
-- SQLAlchemy relationships
-- Scheduled monitoring
-- Alert state transitions
-- Data visualization and operational reporting
+The application should run only in environments where monitoring targets and credentials are explicitly authorized.
 
-## Project Scope
+## Roadmap
 
-This is a portfolio and academic project designed for local demonstration. Production hardening is intentionally deferred, including stronger identity management, CSRF protection, HTTPS, database migrations, audit logging, and a production WSGI server.
+- Harden authentication and add password hashing
+- Add CSRF protection and role-based access control
+- Support PostgreSQL and formal database migrations
+- Make monitoring intervals configurable
+- Add email and webhook notifications
+- Expand SLA, uptime, and reporting views
+- Add Docker, CI/CD, and production deployment configuration
+- Broaden automated and integration test coverage
 
-## GitHub Presentation Checklist
+## Project Context
 
-- Add `docs/dashboard-preview.png` or a short demo GIF.
-- Keep the README screenshot current when the UI changes.
-- Run the test suite and include the result in the project description.
-- Explain the authorized-monitoring limitation in the repository description.
-- Replace the development credentials before presenting the project publicly.
+This project is designed to show how a small monitoring product can connect networking fundamentals with a usable web workflow: collect a signal, persist it, detect a change, surface an alert, and provide enough history to investigate what happened.
